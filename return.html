@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library Management</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f2f2f2;
+            margin: 0;
+            padding: 20px;
+        }
+        h2 {
+            color: #333;
+        }
+        .container {
+            display: flex;
+            flex-direction: row;
+            justify-content: space-around;
+            flex-wrap: wrap;
+        }
+        .panel {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            width: 45%;
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin: 10px 0 5px;
+        }
+        input, button {
+            padding: 8px;
+            width: 100%;
+            box-sizing: border-box;
+            margin-bottom: 10px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        th, td {
+            padding: 10px;
+            border: 1px solid #ccc;
+            text-align: center;
+        }
+        .approved {
+            color: green;
+        }
+        .pending {
+            color: orange;
+        }
+        .overdue {
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <h2>Library Management System</h2>
+    <div class="container">
+        <!-- Student Panel -->
+        <div class="panel" id="student-panel">
+            <h3>Student Panel - Book Request</h3>
+            <label for="studentName">Student Name</label>
+            <input type="text" id="studentName">
+
+            <label for="bookTitle">Book Title</label>
+            <input type="text" id="bookTitle">
+
+            <label for="author">Author</label>
+            <input type="text" id="author">
+
+            <button onclick="submitRequest()">Request Book</button>
+
+            <h4>My Requests</h4>
+            <table id="studentRequests">
+                <tr>
+                    <th>Book</th>
+                    <th>Status</th>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Librarian Panel -->
+        <div class="panel" id="librarian-panel">
+            <h3>Librarian Panel - Approve Requests</h3>
+            <table id="librarianRequests">
+                <tr>
+                    <th>Student</th>
+                    <th>Book</th>
+                    <th>Author</th>
+                    <th>Action</th>
+                </tr>
+            </table>
+
+            <h4>Approved Books</h4>
+            <table id="approvedBooks">
+                <tr>
+                    <th>Student</th>
+                    <th>Book</th>
+                    <th>Issue Date</th>
+                    <th>Due Date</th>
+                    <th>Days Left</th>
+                    <th>Fine (₹)</th>
+                    <th>Action</th>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let requests = [];
+        let approved = [];
+
+        function submitRequest() {
+            const studentName = document.getElementById("studentName").value;
+            const bookTitle = document.getElementById("bookTitle").value;
+            const author = document.getElementById("author").value;
+
+            if (!studentName || !bookTitle || !author) return alert("Please fill all fields.");
+
+            const req = { studentName, bookTitle, author, status: "Pending" };
+            requests.push(req);
+            updateTables();
+        }
+
+        function approveRequest(index) {
+            const req = requests[index];
+            const issueDate = new Date();
+            const dueDate = new Date();
+            dueDate.setDate(issueDate.getDate() + 15);
+
+            const approvedBook = {
+                studentName: req.studentName,
+                bookTitle: req.bookTitle,
+                issueDate,
+                dueDate
+            };
+
+            approved.push(approvedBook);
+            requests.splice(index, 1);
+            updateTables();
+        }
+
+        function updateTables() {
+            const studentTable = document.getElementById("studentRequests");
+            const librarianTable = document.getElementById("librarianRequests");
+            const approvedTable = document.getElementById("approvedBooks");
+
+            studentTable.innerHTML = `<tr><th>Book</th><th>Status</th></tr>`;
+            requests.forEach(req => {
+                studentTable.innerHTML += `
+                    <tr>
+                        <td>${req.bookTitle}</td>
+                        <td class="pending">${req.status}</td>
+                    </tr>`;
+            });
+
+            librarianTable.innerHTML = `<tr><th>Student</th><th>Book</th><th>Author</th><th>Action</th></tr>`;
+            requests.forEach((req, i) => {
+                librarianTable.innerHTML += `
+                    <tr>
+                        <td>${req.studentName}</td>
+                        <td>${req.bookTitle}</td>
+                        <td>${req.author}</td>
+                        <td><button onclick="approveRequest(${i})">Approve</button></td>
+                    </tr>`;
+            });
+
+            approvedTable.innerHTML = `<tr><th>Student</th><th>Book</th><th>Issue Date</th><th>Due Date</th><th>Days Left</th><th>Fine (₹)</th><th>Action</th></tr>`;
+            approved.forEach(book => {
+                const today = new Date();
+                const due = new Date(book.dueDate);
+                const timeDiff = due.getTime() - today.getTime();
+                const daysLeft = Math.ceil(timeDiff / (1000 * 3600 * 24));
+                const fine = daysLeft < 0 ? Math.abs(daysLeft) * 2 : 0;
+                const statusClass = daysLeft < 0 ? "overdue" : "approved";
+                const action = daysLeft < 0 ? "Return Now" : "Within Time";
+
+                approvedTable.innerHTML += `
+                    <tr>
+                        <td>${book.studentName}</td>
+                        <td>${book.bookTitle}</td>
+                        <td>${book.issueDate.toDateString()}</td>
+                        <td>${book.dueDate.toDateString()}</td>
+                        <td class="${statusClass}">${daysLeft >= 0 ? daysLeft : 0} days</td>
+                        <td>${fine}</td>
+                        <td class="${statusClass}">${action}</td>
+                    </tr>`;
+            });
+        }
+    </script>
+</body>
+</html>

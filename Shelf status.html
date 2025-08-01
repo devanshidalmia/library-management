@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Search Library - Library Catalyst</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #e8f0fe;
+      padding: 40px;
+    }
+    h2 {
+      text-align: center;
+    }
+    .container {
+      max-width: 600px;
+      margin: auto;
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    input {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+    button {
+      width: 100%;
+      background-color: #4CAF50;
+      color: white;
+      padding: 12px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #45a049;
+    }
+    .result {
+      margin-top: 20px;
+    }
+    .result h4 {
+      margin: 0;
+      color: #222;
+    }
+    .book {
+      background: #f0f0f0;
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>🔍 Search Library Books</h2>
+  <div class="container">
+    <input type="text" id="searchInput" placeholder="Enter Book Title, Author or Genre">
+    <button onclick="searchBooks()">Search</button>
+
+    <div class="result" id="result"></div>
+  </div>
+
+  <script>
+    function searchBooks() {
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      const library = JSON.parse(localStorage.getItem('libraryBooks')) || [];
+      const resultDiv = document.getElementById('result');
+      resultDiv.innerHTML = '';
+
+      const matches = library.filter(book =>
+        book.title.toLowerCase() === query ||
+        book.author.toLowerCase().includes(query) ||
+        book.genre.toLowerCase().includes(query)
+      );
+
+      if (matches.length === 0) {
+        resultDiv.innerHTML = "<p>No matching books found.</p>";
+        return;
+      }
+
+      matches.forEach(book => {
+        const bookHTML = `
+          <div class="book">
+            <h4>📖 ${book.title}</h4>
+            <p><strong>Author:</strong> ${book.author}</p>
+            <p><strong>Genre:</strong> ${book.genre}</p>
+            <p><strong>Status:</strong> ${book.status}</p>
+            <p><strong>Shelf:</strong> ${book.shelf}</p>
+          </div>`;
+        resultDiv.innerHTML += bookHTML;
+      });
+    }
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>📚 Read & Earn - Student Submission & Approval</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0; padding: 0; background: #f5f8fa; color: #222;
+  }
+  header {
+    background: #3a86ff;
+    color: white;
+    padding: 1rem;
+    text-align: center;
+    font-size: 1.8rem;
+    font-weight: 700;
+  }
+  main {
+    max-width: 900px;
+    margin: 2rem auto;
+    background: white;
+    padding: 2rem;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+  }
+  h2 {
+    margin-top: 0;
+  }
+  label {
+    display: block;
+    margin: 1rem 0 0.3rem;
+  }
+  input[type="text"], input[type="number"] {
+    width: 100%;
+    padding: 0.5rem;
+    font-size: 1rem;
+    border: 1.6px solid #ccc;
+    border-radius: 8px;
+  }
+  input[type="checkbox"] {
+    transform: scale(1.3);
+    margin-right: 0.5rem;
+    cursor: pointer;
+  }
+  button {
+    background: #3a86ff;
+    color: white;
+    border: none;
+    padding: 0.7rem 1.5rem;
+    margin-top: 1.2rem;
+    font-weight: 700;
+    font-size: 1.1rem;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+  }
+  button:hover {
+    background: #265fbb;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 2rem;
+  }
+  th, td {
+    padding: 0.7rem;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+  }
+  th {
+    background: #e3f2fd;
+  }
+  tr:hover {
+    background: #f1f8ff;
+  }
+  .approve-btn, .reject-btn {
+    padding: 0.3rem 0.7rem;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    color: white;
+    font-weight: 600;
+    margin-right: 0.3rem;
+  }
+  .approve-btn {
+    background: #28a745;
+  }
+  .approve-btn:hover {
+    background: #1e7e34;
+  }
+  .reject-btn {
+    background: #dc3545;
+  }
+  .reject-btn:hover {
+    background: #a71d2a;
+  }
+  .export-btn {
+    margin-top: 2rem;
+    background: #ff5722;
+  }
+</style>
+</head>
+<body>
+
+<header>📚 Read & Earn - Student Submission & Librarian Approval</header>
+
+<main>
+  <section>
+    <h2>Student Submission</h2>
+    <form id="student-form">
+      <label for="studentName">Full Name *</label>
+      <input type="text" id="studentName" required placeholder="Enter your full name" />
+
+      <label for="pagesRead">Pages Read *</label>
+      <input type="number" id="pagesRead" min="0" required placeholder="Number of pages read" />
+
+      <label><input type="checkbox" id="returnedOnTime" /> Returned book on time</label>
+      <label><input type="checkbox" id="reviewSubmitted" /> Submitted a review</label>
+
+      <button type="submit">Submit Log for Approval</button>
+    </form>
+    <div id="formMessage" style="margin-top: 1rem; font-weight: 600;"></div>
+  </section>
+
+  <section>
+    <h2>Pending Approvals</h2>
+    <table id="pendingTable">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Pages Read</th>
+          <th>Returned On Time</th>
+          <th>Review Submitted</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Pending submissions will appear here -->
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Leaderboard</h2>
+    <button class="export-btn" id="exportBtn">Export Leaderboard to Excel</button>
+    <table id="leaderboardTable">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Total Pages</th>
+          <th>Books Returned</th>
+          <th>Reviews Submitted</th>
+          <th>Points</th>
+          <th>Progress</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Leaderboard data here -->
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+<script>
+  // Points rules
+  const POINTS_PER_PAGE = 1;
+  const POINTS_RETURNED_ON_TIME = 10;
+  const POINTS_REVIEW_SUBMITTED = 15;
+  const PDF_THRESHOLD = 100; // points to unlock PDF
+
+  // Storage keys
+  const STORAGE_KEYS = {
+    pending: 'readEarn_pending',
+    approved: 'readEarn_approved',
+  };
+
+  // Load from localStorage or empty arrays
+  let pendingSubmissions = JSON.parse(localStorage.getItem(STORAGE_KEYS.pending)) || [];
+  let approvedLogs = JSON.parse(localStorage.getItem(STORAGE_KEYS.approved)) || [];
+
+  // Elements
+  const studentForm = document.getElementById('student-form');
+  const formMessage = document.getElementById('formMessage');
+  const pendingTableBody = document.querySelector('#pendingTable tbody');
+  const leaderboardTableBody = document.querySelector('#leaderboardTable tbody');
+  const exportBtn = document.getElementById('exportBtn');
+
+  // Update pending submissions table
+  function renderPending() {
+    pendingTableBody.innerHTML = '';
+    if(pendingSubmissions.length === 0) {
+      pendingTableBody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#666;">No pending submissions</td></tr>';
+      return;
+    }
+    pendingSubmissions.forEach((log, i) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${log.studentName}</td>
+        <td>${log.pagesRead}</td>
+        <td>${log.returnedOnTime ? '✅' : '❌'}</td>
+        <td>${log.reviewSubmitted ? '✅' : '❌'}</td>
+        <td>
+          <button class="approve-btn" data-index="${i}">Approve</button>
+          <button class="reject-btn" data-index="${i}">Reject</button>
+        </td>
+      `;
+      pendingTableBody.appendChild(tr);
+    });
+
+    // Attach event listeners for approve/reject
+    document.querySelectorAll('.approve-btn').forEach(btn => {
+      btn.onclick = (e) => {
+        const index = e.target.getAttribute('data-index');
+        approveSubmission(index);
+      }
+    });
+    document.querySelectorAll('.reject-btn').forEach(btn => {
+      btn.onclick = (e) => {
+        const index = e.target.getAttribute('data-index');
+        rejectSubmission(index);
+      }
+    });
+  }
+
+  // Update leaderboard table
+  function renderLeaderboard() {
+    // Aggregate approved logs by student
+    const studentMap = {};
+    approvedLogs.forEach(log => {
+      const name = log.studentName;
+      if (!studentMap[name]) {
+        studentMap[name] = { pagesRead: 0, returnedCount: 0, reviewCount: 0, points: 0 };
+      }
+      studentMap[name].pagesRead += log.pagesRead;
+      if (log.returnedOnTime) studentMap[name].returnedCount++;
+      if (log.reviewSubmitted) studentMap[name].reviewCount++;
+      studentMap[name].points += log.pagesRead * POINTS_PER_PAGE;
+      if (log.returnedOnTime) studentMap[name].points += POINTS_RETURNED_ON_TIME;
+      if (log.reviewSubmitted) studentMap[name].points += POINTS_REVIEW_SUBMITTED;
+    });
+
+    leaderboardTableBody.innerHTML = '';
+    if(Object.keys(studentMap).length === 0) {
+      leaderboardTableBody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#666;">No approved logs yet</td></tr>';
+      return;
+    }
+
+    for(const [name, data] of Object.entries(studentMap)) {
+      const progressPercent = Math.min(100, (data.points / PDF_THRESHOLD) * 100);
+      const progressBar = `
+        <div style="background:#eee; border-radius:10px; height:16px; width:100%;">
+          <div style="background:#3a86ff; height:100%; width:${progressPercent}%; border-radius:10px;"></div>
+        </div>
+      `;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${name}</td>
+        <td>${data.pagesRead}</td>
+        <td>${data.returnedCount}</td>
+        <td>${data.reviewCount}</td>
+        <td>${data.points}</td>
+        <td>${progressBar}</td>
+      `;
+      leaderboardTableBody.appendChild(tr);
+    }
+  }
+
+  // Approve submission: move from pending to approved
+  function approveSubmission(index) {
+    const approvedLog = pendingSubmissions.splice(index,1)[0];
+    approvedLogs.push(approvedLog);
+    saveData();
+    renderPending();
+    renderLeaderboard();
+    alert(`Approved log for ${approvedLog.studentName}.`);
+  }
+
+  // Reject submission: remove from pending
+  function rejectSubmission(index) {
+    const rejectedLog = pendingSubmissions.splice(index,1)[0];
+    saveData();
+    renderPending();
+    alert(`Rejected log for ${rejectedLog.studentName}.`);
+  }
+
+  // Save to localStorage
+  function saveData() {
+    localStorage.setItem(STORAGE_KEYS.pending, JSON.stringify(pendingSubmissions));
+    localStorage.setItem(STORAGE_KEYS.approved, JSON.stringify(approvedLogs));
+  }
+
+  // Form submit handler
+  studentForm.onsubmit = function(e) {
+    e.preventDefault();
+    const studentName = document.getElementById('studentName').value.trim();
+    const pagesRead = Number(document.getElementById('pagesRead').value);
+    const returnedOnTime = document.getElementById('returnedOnTime').checked;
+    const reviewSubmitted = document.getElementById('reviewSubmitted').checked;
+
+    if (!studentName || isNaN(pagesRead) || pagesRead < 0) {
+      formMessage.textContent = "Please enter valid name and pages read.";
+      formMessage.style.color = "red";
+      return;
+    }
+
+    pendingSubmissions.push({ studentName, pagesRead, returnedOnTime, reviewSubmitted });
+    saveData();
+    renderPending();
+
+    studentForm.reset();
+    formMessage.textContent = "Log submitted! Waiting for librarian approval.";
+    formMessage.style.color = "green";
+  };
+
+  // Export leaderboard to Excel
+  exportBtn.onclick = () => {
+    if (leaderboardTableBody.children.length === 0) {
+      alert("No data to export!");
+      return;
+    }
+    // Convert table to worksheet
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.table_to_sheet(document.getElementById('leaderboardTable'));
+    XLSX.utils.book_append_sheet(wb, ws, 'Leaderboard');
+    XLSX.writeFile(wb, 'read_and_earn_leaderboard.xlsx');
+  };
+
+  // Initialize tables on load
+  renderPending();
+  renderLeaderboard();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>✨ Book Request & Voting System</title>
+<style>
+  /* Reset */
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #f0f4f8, #d9e8fc);
+    color: #333;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 30px 15px;
+  }
+  h1 {
+    margin-bottom: 15px;
+    color: #2c3e50;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+
+  /* Toggle Buttons */
+  .view-toggle {
+    margin-bottom: 25px;
+  }
+  .view-toggle button {
+    background: #3498db;
+    border: none;
+    color: white;
+    padding: 10px 22px;
+    margin: 0 6px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    box-shadow: 0 3px 8px rgb(52 152 219 / 0.4);
+    transition: background 0.3s ease;
+  }
+  .view-toggle button.active,
+  .view-toggle button:hover {
+    background: #2980b9;
+  }
+
+  /* Form */
+  form {
+    max-width: 450px;
+    width: 100%;
+    background: #fff;
+    padding: 20px 25px;
+    border-radius: 10px;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.1);
+    margin-bottom: 35px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+  form input, form textarea {
+    font-size: 1rem;
+    padding: 12px 15px;
+    border: 1.8px solid #b0c4de;
+    border-radius: 7px;
+    transition: border-color 0.3s ease;
+    resize: vertical;
+  }
+  form input:focus, form textarea:focus {
+    outline: none;
+    border-color: #3498db;
+  }
+  form button {
+    padding: 13px;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: white;
+    background: #2ecc71;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgb(46 204 113 / 0.6);
+    transition: background 0.3s ease;
+  }
+  form button:hover {
+    background: #27ae60;
+  }
+
+  /* Request Cards Container */
+  #requestsContainer {
+    display: grid;
+    grid-template-columns: repeat(auto-fill,minmax(300px,1fr));
+    gap: 20px;
+    width: 100%;
+    max-width: 960px;
+  }
+
+  /* Individual Request Card */
+  .request-card {
+    background: white;
+    border-radius: 15px;
+    padding: 18px 22px;
+    box-shadow: 0 8px 16px rgb(0 0 0 / 0.08);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.2s ease;
+  }
+  .request-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 12px 24px rgb(0 0 0 / 0.12);
+  }
+  .book-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #34495e;
+    margin-bottom: 6px;
+  }
+  .book-author {
+    font-style: italic;
+    font-size: 1rem;
+    color: #7f8c8d;
+    margin-bottom: 10px;
+  }
+  .book-genre {
+    font-weight: 600;
+    color: #3498db;
+    margin-bottom: 12px;
+  }
+  .request-reason {
+    font-size: 0.9rem;
+    color: #2c3e50;
+    margin-bottom: 16px;
+  }
+  .vote-section {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+  }
+  .vote-count {
+    font-weight: 600;
+    font-size: 1.1rem;
+    color: #2980b9;
+  }
+  .vote-btn {
+    background: #2980b9;
+    border: none;
+    color: white;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 8px 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 4px 8px rgb(41 128 185 / 0.7);
+    transition: background 0.3s ease;
+  }
+  .vote-btn:hover {
+    background: #1b4f72;
+  }
+
+  /* Librarian Panel */
+  #librarianPanel {
+    display: none;
+    width: 100%;
+    max-width: 960px;
+    background: #fefefe;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.1);
+  }
+  #librarianPanel h2 {
+    color: #34495e;
+    margin-bottom: 20px;
+  }
+  .lib-request-card {
+    border: 2px solid #3498db;
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 15px;
+    background: #ecf6ff;
+    box-shadow: 0 4px 12px rgb(52 152 219 / 0.2);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .lib-request-info {
+    max-width: 75%;
+  }
+  .lib-btn-group button {
+    margin-left: 10px;
+    padding: 8px 18px;
+    font-weight: 700;
+    border-radius: 8px;
+    cursor: pointer;
+    border: none;
+    box-shadow: 0 3px 8px rgb(41 128 185 / 0.4);
+    transition: background 0.3s ease;
+  }
+  .approve-btn {
+    background: #2ecc71;
+    color: white;
+  }
+  .approve-btn:hover {
+    background: #27ae60;
+  }
+  .reject-btn {
+    background: #e74c3c;
+    color: white;
+  }
+  .reject-btn:hover {
+    background: #c0392b;
+  }
+</style>
+</head>
+<body>
+
+<h1>📚 Book Request & Voting System</h1>
+
+<div class="view-toggle">
+  <button id="studentViewBtn" class="active">Student View</button>
+  <button id="librarianViewBtn">Librarian View</button>
+</div>
+
+<!-- Student View -->
+<div id="studentView">
+  <form id="requestForm">
+    <input type="text" id="bookTitle" placeholder="Book Title" required />
+    <input type="text" id="author" placeholder="Author Name" required />
+    <input type="text" id="genre" placeholder="Genre" required />
+    <textarea id="reason" placeholder="Why should we add this book?" rows="3" required></textarea>
+    <button type="submit">Submit Request</button>
+  </form>
+
+  <h2>Popular Requests</h2>
+  <div id="requestsContainer"></div>
+</div>
+
+<!-- Librarian View -->
+<div id="librarianPanel">
+  <h2>Librarian Approval Panel</h2>
+  <div id="libRequestsContainer"></div>
+</div>
+
+<script>
+  const studentViewBtn = document.getElementById('studentViewBtn');
+  const librarianViewBtn = document.getElementById('librarianViewBtn');
+  const studentView = document.getElementById('studentView');
+  const librarianPanel = document.getElementById('librarianPanel');
+
+  // Switch views
+  studentViewBtn.onclick = () => {
+    studentView.style.display = 'block';
+    librarianPanel.style.display = 'none';
+    studentViewBtn.classList.add('active');
+    librarianViewBtn.classList.remove('active');
+  };
+  librarianViewBtn.onclick = () => {
+    studentView.style.display = 'none';
+    librarianPanel.style.display = 'block';
+    librarianViewBtn.classList.add('active');
+    studentViewBtn.classList.remove('active');
+  };
+
+  // Handle form submit
+  document.getElementById('requestForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const title = e.target.bookTitle.value.trim();
+    const author = e.target.author.value.trim();
+    const genre = e.target.genre.value.trim();
+    const reason = e.target.reason.value.trim();
+
+    if(!title || !author || !genre || !reason) return;
+
+    let requests = JSON.parse(localStorage.getItem('bookRequests')) || [];
+    requests.push({
+      id: Date.now(),
+      title,
+      author,
+      genre,
+      reason,
+      votes: 0,
+      approved: false
+    });
+    localStorage.setItem('bookRequests', JSON.stringify(requests));
+
+    e.target.reset();
+    renderRequests();
+    renderLibRequests();
+  });
+
+  function renderRequests() {
+    const container = document.getElementById('requestsContainer');
+    let requests = JSON.parse(localStorage.getItem('bookRequests')) || [];
+    requests = requests.filter(r => !r.approved);
+    requests.sort((a,b) => b.votes - a.votes);
+    container.innerHTML = '';
+
+    requests.forEach(r => {
+      const card = document.createElement('div');
+      card.className = 'request-card';
+      card.innerHTML = `
+        <div>
+          <div class="book-title">${r.title}</div>
+          <div class="book-author">by ${r.author}</div>
+          <div class="book-genre">Genre: ${r.genre}</div>
+          <div class="request-reason">"${r.reason}"</div>
+        </div>
+        <div class="vote-section">
+          <div class="vote-count">${r.votes}</div>
+          <button class="vote-btn" onclick="voteRequest(${r.id})">Vote</button>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  function renderLibRequests() {
+    const container = document.getElementById('libRequestsContainer');
+    let requests = JSON.parse(localStorage.getItem('bookRequests')) || [];
+    requests = requests.filter(r => !r.approved);
+    container.innerHTML = '';
+
+    if(requests.length === 0){
+      container.innerHTML = '<p>No pending requests.</p>';
+      return;
+    }
+
+    requests.forEach(r => {
+      const card = document.createElement('div');
+      card.className = 'lib-request-card';
+      card.innerHTML = `
+        <div class="lib-request-info">
+          <div><strong>${r.title}</strong> by ${r.author}</div>
+          <div>Genre: ${r.genre}</div>
+          <div><em>"${r.reason}"</em></div>
+          <div>Votes: ${r.votes}</div>
+        </div>
+        <div class="lib-btn-group">
+          <button class="approve-btn" onclick="approveRequest(${r.id})">Approve</button>
+          <button class="reject-btn" onclick="rejectRequest(${r.id})">Reject</button>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  function voteRequest(id){
+    let requests = JSON.parse(localStorage.getItem('bookRequests')) || [];
+    const idx = requests.findIndex(r => r.id === id);
+    if(idx !== -1){
+      requests[idx].votes++;
+      localStorage.setItem('bookRequests', JSON.stringify(requests));
+      renderRequests();
+      renderLibRequests();
+    }
+  }
+
+  function approveRequest(id){
+    let requests = JSON.parse(localStorage.getItem('bookRequests')) || [];
+    const idx = requests.findIndex(r => r.id === id);
+    if(idx !== -1){
+      requests[idx].approved = true;
+      localStorage.setItem('bookRequests', JSON.stringify(requests));
+      renderRequests();
+      renderLibRequests();
+      alert(`You approved "${requests[idx].title}"!`);
+    }
+  }
+
+  function rejectRequest(id){
+    let requests = JSON.parse(localStorage.getItem('bookRequests')) || [];
+    requests = requests.filter(r => r.id !== id);
+    localStorage.setItem('bookRequests', JSON.stringify(requests));
+    renderRequests();
+    renderLibRequests();
+  }
+
+  // Initialize default view and render requests
+  window.onload = () => {
+    studentView.style.display = 'block';
+    librarianPanel.style.display = 'none';
+    renderRequests();
+    renderLibRequests();
+  };
+</script>
+
+</body>
+</html>

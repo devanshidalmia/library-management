@@ -1,0 +1,285 @@
+    <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Spin the Genre Wheel</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #e0f7fa, #f1f8e9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    h1 {
+      color: #2e7d32;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .wheel-container {
+      position: relative;
+      margin: 20px 0;
+      width: 400px;
+      height: 400px;
+    }
+
+    canvas {
+      display: block;
+    }
+
+    .pointer {
+      position: absolute;
+      top: -15px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 20px solid transparent;
+      border-right: 20px solid transparent;
+      border-top: 40px solid #d32f2f;
+      z-index: 10;
+      filter: drop-shadow(0 0 5px rgba(0,0,0,0.3));
+    }
+
+    button {
+      padding: 12px 25px;
+      font-size: 16px;
+      background-color: #66bb6a;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.3s;
+      margin-top: 20px;
+      box-shadow: 0 3px 5px rgba(0,0,0,0.1);
+    }
+
+    button:hover {
+      background-color: #388e3c;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 8px rgba(0,0,0,0.15);
+    }
+
+    button:disabled {
+      background-color: #cccccc;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    #recommendations {
+      margin-top: 20px;
+      text-align: center;
+      max-width: 400px;
+      padding: 0 20px;
+      background-color: rgba(255, 255, 255, 0.8);
+      border-radius: 10px;
+      padding: 15px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    }
+
+    #recommendations h2 {
+      margin-bottom: 10px;
+      color: #1b5e20;
+    }
+
+    ul {
+      list-style-type: none;
+      padding: 0;
+      font-size: 18px;
+    }
+
+    ul li {
+      margin: 8px 0;
+      padding: 8px;
+      background-color: rgba(255, 255, 255, 0.9);
+      border-radius: 6px;
+      transition: all 0.3s;
+    }
+
+    ul li:hover {
+      background-color: #e8f5e9;
+      transform: translateX(5px);
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🎡 Spin the Wheel of Genres!</h1>
+  
+  <div class="wheel-container">
+    <div class="pointer"></div>
+    <canvas id="wheel" width="400" height="400"></canvas>
+  </div>
+  
+  <button id="spinButton" onclick="spinWheel()">Spin the Wheel</button>
+
+  <div id="recommendations">
+    <h2 id="genreTitle">Ready to discover your next read?</h2>
+    <ul id="bookList"></ul>
+  </div>
+
+  <script>
+    // DOM Elements
+    const canvas = document.getElementById('wheel');
+    const ctx = canvas.getContext('2d');
+    const spinButton = document.getElementById('spinButton');
+    const genreTitle = document.getElementById('genreTitle');
+    const bookList = document.getElementById('bookList');
+    
+    // Game Data
+    const genres = ['Mystery', 'Sci-Fi', 'Romance', 'Fantasy', 'Biography', 'Adventure', 'Horror', 'Historical'];
+    const colors = ['#ffeb3b', '#ff9800', '#f44336', '#e91e63', '#9c27b0', '#3f51b5', '#2196f3', '#4caf50'];
+    
+    const bookData = {
+      'Mystery': ['The Girl with the Dragon Tattoo', 'Gone Girl', 'Sherlock Holmes'],
+      'Sci-Fi': ['Dune', 'Ender\'s Game', 'The Martian'],
+      'Romance': ['Pride and Prejudice', 'Me Before You', 'The Notebook'],
+      'Fantasy': ['Harry Potter', 'Percy Jackson', 'The Hobbit'],
+      'Biography': ['Steve Jobs by Walter Isaacson', 'Becoming by Michelle Obama', 'The Diary of Anne Frank'],
+      'Adventure': ['Treasure Island', 'Life of Pi', 'Into the Wild'],
+      'Horror': ['It by Stephen King', 'The Haunting of Hill House', 'Dracula'],
+      'Historical': ['The Book Thief', 'All the Light We Cannot See', 'War and Peace']
+    };
+
+    // Wheel Configuration
+    const center = { x: 200, y: 200 };
+    const radius = 180;
+    const textRadius = 140;
+    const slices = genres.length;
+    const anglePerSlice = (2 * Math.PI) / slices;
+    let currentRotation = 0;
+    let isSpinning = false;
+    let spinVelocity = 0;
+    let spinDeceleration = 0.0005; // Slower deceleration for longer spin
+    let spinStartTime = 0;
+    const minSpinDuration = 3000; // 3 seconds minimum
+    const maxSpinDuration = 4500; // 4.5 seconds maximum
+
+    // Initialize the wheel
+    drawWheel();
+
+    function drawWheel() {
+      // Clear canvas
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      // Draw each slice
+      for (let i = 0; i < slices; i++) {
+        const startAngle = (i * anglePerSlice) + currentRotation;
+        const endAngle = ((i + 1) * anglePerSlice) + currentRotation;
+        
+        // Draw slice
+        ctx.beginPath();
+        ctx.moveTo(center.x, center.y);
+        ctx.arc(center.x, center.y, radius, startAngle, endAngle);
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.fill();
+        
+        // Draw border
+        ctx.strokeStyle = 'rgba(0,0,0,0.1)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        
+        // Draw text
+        ctx.save();
+        ctx.translate(center.x, center.y);
+        ctx.rotate(startAngle + anglePerSlice/2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#000";
+        ctx.font = "bold 16px Arial";
+        ctx.fillText(genres[i], textRadius, 8);
+        ctx.restore();
+      }
+      
+      // Draw center circle
+      ctx.beginPath();
+      ctx.arc(center.x, center.y, 20, 0, 2 * Math.PI);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+
+    function spinWheel() {
+      if (isSpinning) return;
+      
+      isSpinning = true;
+      spinButton.disabled = true;
+      genreTitle.textContent = "Spinning...";
+      bookList.innerHTML = '';
+      
+      // Random initial velocity for varied spin time
+      spinVelocity = 0.08 + Math.random() * 0.04;
+      spinStartTime = performance.now();
+      
+      animate();
+    }
+
+    function animate(currentTime) {
+      // Calculate elapsed time
+      const elapsed = currentTime - spinStartTime;
+      
+      // Apply deceleration (gradually slow down)
+      if (elapsed > minSpinDuration) {
+        const progress = Math.min(1, (elapsed - minSpinDuration) / (maxSpinDuration - minSpinDuration));
+        spinVelocity = Math.max(0, spinVelocity - (spinDeceleration * progress));
+      }
+      
+      currentRotation += spinVelocity;
+      
+      // Redraw wheel
+      drawWheel();
+      
+      // Continue animation or stop
+      if (spinVelocity > 0 || elapsed < maxSpinDuration) {
+        requestAnimationFrame(animate);
+      } else {
+        finishSpin();
+      }
+    }
+
+  function finishSpin() {
+  isSpinning = false;
+  spinButton.disabled = false;
+  
+  // Normalize rotation to be between 0 and 2π
+  const normalizedRotation = ((currentRotation % (2 * Math.PI)) + (2 * Math.PI)) % (2 * Math.PI);
+  
+  // Calculate pointer position (top center)
+  const pointerAngle = (2 * Math.PI - normalizedRotation) % (2 * Math.PI);
+  
+  // Correct index calculation with proper wrapping for negative numbers
+  const rawIndex = Math.floor(pointerAngle / anglePerSlice);
+  const selectedIndex = (rawIndex - 2 + slices) % slices; // Add slices before mod to handle negatives
+  const selectedGenre = genres[selectedIndex];
+  
+  // Display results
+  genreTitle.textContent = `📚 ${selectedGenre} Recommendations`;
+  bookList.innerHTML = '';
+  
+  bookData[selectedGenre].forEach((book, index) => {
+    setTimeout(() => {
+      const li = document.createElement('li');
+      li.textContent = book;
+      li.style.opacity = '0';
+      li.style.transform = 'translateX(-20px)';
+      bookList.appendChild(li);
+      
+      setTimeout(() => {
+        li.style.transition = 'all 0.3s ease-out';
+        li.style.opacity = '1';
+        li.style.transform = 'translateX(0)';
+      }, 10);
+    }, index * 200);
+  });
+}
+  </script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Library Catalyst</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: url('https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=1500&q=80') no-repeat center center fixed;
+      background-size: cover;
+      color: #fff;
+    }
+
+    .overlay {
+      background-color: rgba(0, 0, 0, 0.65);
+      min-height: 100vh;
+      padding: 50px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    h1 {
+      font-size: 48px;
+      margin-bottom: 10px;
+      letter-spacing: 1px;
+      color: #ffffff;
+    }
+
+    p {
+      font-size: 18px;
+      max-width: 600px;
+      text-align: center;
+      margin-bottom: 40px;
+      color: #dddddd;
+      font-style: italic;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 15px;
+      width: 100%;
+      max-width: 700px;
+    }
+
+    .buttons a {
+      text-decoration: none;
+      background-color:#1a1a1a;
+      color: #ffffff;
+      padding: 15px 20px;
+      border-radius: 10px;
+      text-align: center;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+
+    .buttons a:hover {
+      background-color: #f0c040;
+      color: #000;
+      transform: scale(1.05);
+    }
+
+    @media screen and (max-width: 600px) {
+      h1 {
+        font-size: 36px;
+      }
+
+      .buttons {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="overlay">
+    <h1>📖 Quantum Library</h1>
+    <p>“Manage Smart.Inspire Reading.”</p>
+
+    <div class="buttons">
+      <a href="shelf status.html">📚 Shelf status</a>
+      <a href="return.html">🔄 Issue / Return</a>
+      <a href="spin wheel.html">🔍 Spin the wheel</a>
+      <a href="request.html">📩 Book Requests</a>
+      <a href="book review.html">📝 Student Reviews</a>
+      <a href="addbooks.html">📥 Add Books</a>
+<a href="student.html">📥 Student Dashboard</a>
+<a href="librarian.html">📥 Librarian Dashboard</a>
+
+
+
+    </div>
+  </div>
+<script>
+  document.getElementById("Spin the wheel").addEventListener("click", function () {
+    window.location.href = "spin wheel.html";
+  });
+</script>
+
+
+</body>
+</html>

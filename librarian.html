@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Librarian Dashboard 📚</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0; padding: 0;
+    background: #fafafa;
+    color: #333;
+  }
+  header {
+    background: #5c33f6;
+    color: white;
+    text-align: center;
+    padding: 20px 10px;
+    font-size: 2rem;
+    font-weight: bold;
+  }
+  main {
+    max-width: 900px;
+    margin: 30px auto;
+    background: white;
+    padding: 25px 30px;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+    border-radius: 12px;
+  }
+  h2 {
+    color: #5c33f6;
+    margin-bottom: 15px;
+  }
+  button {
+    background: #5c33f6;
+    border: none;
+    color: white;
+    padding: 12px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    margin-bottom: 20px;
+    transition: background 0.3s ease;
+  }
+  button:hover {
+    background: #4825c1;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 35px;
+  }
+  th, td {
+    padding: 14px 12px;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+  }
+  th {
+    background: #e6e0ff;
+    font-weight: 700;
+  }
+  select, input[type="email"] {
+    width: 100%;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #bbb;
+    font-size: 1rem;
+    margin: 8px 0 20px;
+  }
+  label {
+    font-weight: 600;
+  }
+  .alert {
+    padding: 15px;
+    background-color: #d4edda;
+    border: 1px solid #c3e6cb;
+    color: #155724;
+    border-radius: 8px;
+    margin-top: 15px;
+    display: none;
+  }
+</style>
+
+</head>
+<body>
+
+<header>
+  Librarian Dashboard 📚
+</header>
+
+<main>
+  <section>
+    <h2>📖 Student Reading Logs</h2>
+    <button id="exportBtn">Export Excel</button>
+    <table id="studentsTable" aria-label="Students Reading Logs">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Total Points</th>
+          <th>Books Read</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        <!-- Populated by JS -->
+      </tbody>
+    </table>
+  </section>
+
+  <section class="pdf-section">
+    <h2>📧 Send Free eBook Email</h2>
+    <label for="studentSelect">Select Student:</label>
+    <select id="studentSelect" aria-label="Select student to send eBook"></select>
+
+    <label for="emailInput">Enter Recipient Email:</label>
+    <input type="email" id="emailInput" placeholder="student@example.com" aria-label="Email input" />
+
+    <button id="sendEmailBtn">Open Gmail Compose</button>
+
+    <div class="alert" id="alertBox"></div>
+  </section>
+</main>
+
+<script>
+  const freeBooks = [
+    {
+      title: "Pride and Prejudice",
+      summary: "A classic novel about manners, marriage, and morality in 19th-century England.",
+      pdfUrl: "https://www.gutenberg.org/files/1342/1342-pdf.pdf"
+    },
+    {
+      title: "The Adventures of Sherlock Holmes",
+      summary: "A collection of thrilling detective stories by Arthur Conan Doyle.",
+      pdfUrl: "https://www.gutenberg.org/files/1661/1661-pdf.pdf"
+    },
+    {
+      title: "Alice's Adventures in Wonderland",
+      summary: "A whimsical journey through a fantastical world full of curious characters.",
+      pdfUrl: "https://www.gutenberg.org/files/11/11-pdf.pdf"
+    },
+    {
+      title: "The Call of the Wild",
+      summary: "An adventure novel set in the Yukon during the Klondike Gold Rush.",
+      pdfUrl: "https://www.gutenberg.org/files/215/215-pdf.pdf"
+    },
+    {
+      title: "Frankenstein",
+      summary: "A gothic tale of a scientist who creates a living being from dead matter.",
+      pdfUrl: "https://www.gutenberg.org/files/84/84-pdf.pdf"
+    }
+  ];
+
+  function loadStudentsFromStorage() {
+    const data = localStorage.getItem('studentsData');
+    if (!data) return [];
+    try {
+      return JSON.parse(data);
+    } catch {
+      return [];
+    }
+  }
+
+  const students = loadStudentsFromStorage();
+  const tableBody = document.getElementById('tableBody');
+  const studentSelect = document.getElementById('studentSelect');
+  const alertBox = document.getElementById('alertBox');
+
+  function populateUI() {
+    tableBody.innerHTML = '';
+    studentSelect.innerHTML = '<option value="">-- Select Student --</option>';
+
+    students.forEach((student, idx) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${student.name}</td>
+        <td>${student.totalPoints}</td>
+        <td>${student.books.join(', ')}</td>
+      `;
+      tableBody.appendChild(tr);
+
+      const option = document.createElement('option');
+      option.value = idx;
+      option.textContent = student.name;
+      studentSelect.appendChild(option);
+    });
+
+    if (students.length === 0) {
+      tableBody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:#999;">No student data found. Have students log books first!</td></tr>`;
+    }
+  }
+
+  function exportExcel() {
+    if(students.length === 0) {
+      alert("No data to export!");
+      return;
+    }
+    const wb = XLSX.utils.book_new();
+    const wsData = students.map(s => ({
+      Name: s.name,
+      Points: s.totalPoints,
+      Books: s.books.join(', ')
+    }));
+    const ws = XLSX.utils.json_to_sheet(wsData);
+    XLSX.utils.book_append_sheet(wb, ws, 'Students');
+    XLSX.writeFile(wb, 'Student_Reading_Logs.xlsx');
+  }
+
+  function sendGmail() {
+    alertBox.style.display = 'none';
+    const selectedIndex = studentSelect.value;
+    const email = document.getElementById('emailInput').value.trim();
+
+    if (!email) {
+      showAlert("Please enter a valid recipient email.", false);
+      return;
+    }
+    if (selectedIndex === '') {
+      showAlert("Please select a student.", false);
+      return;
+    }
+
+    const student = students[selectedIndex];
+    if (!student) {
+      showAlert("Selected student not found.", false);
+      return;
+    }
+    if(student.totalPoints < 100) {
+      showAlert(`${student.name} has less than 100 points. Cannot send free eBook.`, false);
+      return;
+    }
+
+    const randomBook = freeBooks[Math.floor(Math.random() * freeBooks.length)];
+
+    const subject = encodeURIComponent("Your Free eBook from the Library 📚");
+    const body = encodeURIComponent(
+      `Dear ${student.name},\n\n` +
+      `Congratulations! You have earned a free eBook.\n\n` +
+      `📖 Title: ${randomBook.title}\n` +
+      `📝 Summary: ${randomBook.summary}\n\n` +
+      `You can download the book here:\n${randomBook.pdfUrl}\n\n` +
+      `Happy Reading!\n\n` +
+      `-- Your School Library`
+    );
+
+    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${email}&su=${subject}&body=${body}`;
+    window.open(gmailUrl, '_blank');
+
+    showAlert(`Gmail compose window opened to send "${randomBook.title}" to ${email}.`, true);
+  }
+
+  function showAlert(message, success = true) {
+    alertBox.style.display = 'block';
+    alertBox.textContent = message;
+    alertBox.style.backgroundColor = success ? '#d4edda' : '#f8d7da';
+    alertBox.style.color = success ? '#155724' : '#721c24';
+    alertBox.style.borderColor = success ? '#c3e6cb' : '#f5c6cb';
+  }
+
+  document.getElementById('exportBtn').addEventListener('click', exportExcel);
+  document.getElementById('sendEmailBtn').addEventListener('click', sendGmail);
+
+  window.onload = populateUI;
+</script>
+
+</body>
+</html>

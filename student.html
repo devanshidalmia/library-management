@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Read & Learn Portal - Student Log</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0; padding: 20px;
+    background: #f0f4ff;
+    color: #333;
+    max-width: 480px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  h1 {
+    color: #5c33f6;
+    text-align: center;
+  }
+  form {
+    background: white;
+    padding: 20px 25px;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  label {
+    display: block;
+    margin-top: 15px;
+    font-weight: 600;
+  }
+  input[type="text"], input[type="number"] {
+    width: 100%;
+    padding: 10px;
+    margin-top: 6px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 1rem;
+  }
+  button {
+    margin-top: 20px;
+    background: #5c33f6;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    width: 100%;
+  }
+  button:hover {
+    background: #4825c1;
+  }
+  .success {
+    background: #d4edda;
+    border: 1px solid #c3e6cb;
+    color: #155724;
+    padding: 12px;
+    margin-top: 15px;
+    border-radius: 8px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<h1>Welcome to Read & Learn Portal</h1>
+
+<form id="logForm">
+  <label for="studentName">Your Name:</label>
+  <input type="text" id="studentName" placeholder="Enter your full name" required />
+
+  <label for="points">Total Points:</label>
+  <input type="number" id="points" min="0" placeholder="Enter your current points" required />
+
+  <label for="books">Books Read (comma separated):</label>
+  <input type="text" id="books" placeholder="e.g. Harry Potter, The Alchemist" required />
+
+  <button type="submit">Submit Log</button>
+</form>
+
+<div class="success" id="successMsg">Log submitted successfully!</div>
+
+<script>
+  // Helper: get stored students or empty array
+  function getStudentsData() {
+    const data = localStorage.getItem('studentsData');
+    if (!data) return [];
+    try {
+      return JSON.parse(data);
+    } catch {
+      return [];
+    }
+  }
+
+  // Helper: save array to localStorage
+  function saveStudentsData(data) {
+    localStorage.setItem('studentsData', JSON.stringify(data));
+  }
+
+  const form = document.getElementById('logForm');
+  const successMsg = document.getElementById('successMsg');
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+
+    const name = document.getElementById('studentName').value.trim();
+    const points = parseInt(document.getElementById('points').value);
+    const booksRaw = document.getElementById('books').value.trim();
+
+    if (!name || isNaN(points) || !booksRaw) {
+      alert('Please fill in all fields correctly.');
+      return;
+    }
+
+    const books = booksRaw.split(',').map(b => b.trim()).filter(b => b.length > 0);
+
+    // Load existing data
+    const students = getStudentsData();
+
+    // Check if student already exists - update points and books
+    const existingIndex = students.findIndex(s => s.name.toLowerCase() === name.toLowerCase());
+    if (existingIndex !== -1) {
+      // Update points (add new points)
+      students[existingIndex].totalPoints += points;
+      // Add new books avoiding duplicates
+      const oldBooks = students[existingIndex].books;
+      books.forEach(book => {
+        if (!oldBooks.includes(book)) {
+          oldBooks.push(book);
+        }
+      });
+    } else {
+      // Add new student
+      students.push({ name, totalPoints: points, books });
+    }
+
+    saveStudentsData(students);
+
+    // Show success message and reset form
+    successMsg.style.display = 'block';
+    setTimeout(() => (successMsg.style.display = 'none'), 3000);
+    form.reset();
+  });
+</script>
+
+</body>
+</html>
