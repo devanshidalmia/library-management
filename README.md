@@ -1,25 +1,28 @@
 # 📚 Library Management Website
 
-A simple, interactive library management website designed to make discovering, requesting and managing books easier for students and librarians.
+**A more engaging way to discover, share, and explore books.**
 
-Developed during a **24-hour interschool hackathon**, this project explores how technology can make a school library more engaging and accessible.
+A web-based library management project developed during a 24-hour interschool hackathon. Designed to make the school library experience more interactive by bringing book discovery, student recommendations, and library management together.
 
 ## ✨ Features
 
-- **Book Discovery:** Explore books across different genres.
-- **Book Requests:** Request books to be added to the library.
-- **Community Voting:** Vote on book requests and help influence library selections.
-- **Student Reviews:** Share opinions and recommendations about books.
-- **Library Management:** Provide librarians with functionality to manage books.
-- **Reading Dashboard:** Give students a dedicated space to explore their reading activity.
+| Feature | Description |
+|---|---|
+| 📖 Book Discovery | Explore books across different genres. |
+| 📝 Book Requests | Suggest books for the library to add. |
+| 🗳️ Community Voting | Vote on requests and influence book selections. |
+| ⭐ Student Reviews | Share opinions and book recommendations. |
+| 📚 Library Management | Tools for librarians to manage books. |
+| 📊 Student Dashboard | A dedicated space for students to explore their reading activity. |
 
 ## 🛠️ Built With
 
 - HTML
 
-## 🚀 Getting Started
+## 🎯 The Idea
 
-1. Clone this repository:
+Making a library more than just a place to borrow books — creating an interactive space where students can discover new reads, share their perspectives, and have a say in what belongs on the shelves.
 
-   ```bash
-   git clone YOUR_REPOSITORY_URL
+---
+
+*Built collaboratively during a 24-hour interschool hackathon.*
